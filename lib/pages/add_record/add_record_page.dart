@@ -14,10 +14,12 @@ import '../../theme/glass_materials.dart';
 import '../../widgets/glass_date_picker.dart';
 import '../../widgets/glass_dialog_shell.dart';
 import '../../utils/utils.dart' as utils;
+import '../../utils/tag_utils.dart';
 import 'widgets/bottom_info_card.dart';
 import 'widgets/category_selector.dart';
 import 'widgets/custom_keyboard.dart';
 import 'widgets/location_helper.dart';
+import 'widgets/tag_editor_sheet.dart';
 
 /// �Add-record page - expense/income toggle, category selection, mood tags, custom keyboard
 class AddRecordPage extends StatefulWidget {
@@ -41,6 +43,8 @@ class _AddRecordPageState extends State<AddRecordPage> with LocationHelper {
   DateTime _selectedDate = DateTime.now();
   MoodModel? _selectedMood;
   List<String> _images = [];
+  List<String> _tags = [];
+  String? _recordBookId;
   String? _location;
   double? _latitude;
   double? _longitude;
@@ -67,6 +71,7 @@ class _AddRecordPageState extends State<AddRecordPage> with LocationHelper {
       _noteController.text = _note;
       _selectedDate = DateTime.parse(prefill.date);
       _images = List.from(prefill.images);
+      _tags = List.from(prefill.tags);
       _location = prefill.location;
       _latitude = prefill.latitude;
       _longitude = prefill.longitude;
@@ -102,6 +107,14 @@ class _AddRecordPageState extends State<AddRecordPage> with LocationHelper {
     } else {
       _selectedCategory = categories.first;
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Keep asynchronous suggestions and saving scoped to the same book.
+    final currentBookId = context.watch<AppProvider>().currentBookId;
+    _recordBookId ??= resolveTagBookId(widget.editRecord?.bookId, currentBookId);
   }
 
   void _switchType(String type) {
@@ -192,6 +205,13 @@ class _AddRecordPageState extends State<AddRecordPage> with LocationHelper {
 
     final appProvider = context.read<AppProvider>();
 
+    if (_recordBookId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请先选择账本')),
+      );
+      return;
+    }
+
     // Use DateUtils from utils to avoid clashing with Flutter's DateUtils
     final dateStr = utils.DateUtils.formatDate(_selectedDate);
     final monthStr = dateStr.substring(0, 7); // 'YYYY-MM'
@@ -201,7 +221,7 @@ class _AddRecordPageState extends State<AddRecordPage> with LocationHelper {
 
     final record = RecordModel(
       id: isEdit ? widget.editRecord!.id : DateTime.now().millisecondsSinceEpoch.toString(),
-      bookId: appProvider.currentBookId,
+      bookId: _recordBookId!,
       type: _type,
       amount: amount,
       categoryId: _selectedCategory!.id,
@@ -218,6 +238,7 @@ class _AddRecordPageState extends State<AddRecordPage> with LocationHelper {
       location: _location,
       latitude: _latitude,
       longitude: _longitude,
+      tags: _tags,
       createdAt: isEdit ? widget.editRecord!.createdAt : DateTime.now(),
     );
 
@@ -273,6 +294,7 @@ class _AddRecordPageState extends State<AddRecordPage> with LocationHelper {
           _selectedMood = null;
           _selectedDate = DateTime.now();
           _images = [];
+          _tags = [];
           _location = null;
           _latitude = null;
           _longitude = null;
@@ -472,6 +494,8 @@ class _AddRecordPageState extends State<AddRecordPage> with LocationHelper {
                     },
                     locationController: _locationController,
                     onLocationDialog: _handleLocationDialog,
+                    tags: _tags,
+                    onEditTags: _editTags,
                   ),
 
                   const SizedBox(height: DS.gutter),
@@ -607,5 +631,17 @@ class _AddRecordPageState extends State<AddRecordPage> with LocationHelper {
         if (result.longitude != null) _longitude = result.longitude;
       });
     }
+  }
+
+  Future<void> _editTags() async {
+    final bookId = _recordBookId;
+    final result = await showTagEditorSheet(
+      context: context,
+      initialTags: _tags,
+      loadSuggestions: () async => bookId == null
+          ? <String>[]
+          : await DatabaseService.instance.getAllTags(bookId: bookId),
+    );
+    if (mounted && result != null) setState(() => _tags = result);
   }
 }

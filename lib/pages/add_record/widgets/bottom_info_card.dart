@@ -10,6 +10,7 @@ import '../../../widgets/glass_dialog_shell.dart';
 import '../../../theme/glass_materials.dart';
 import '../../../providers/theme_provider.dart';
 import 'package:provider/provider.dart';
+import '../../../utils/tag_utils.dart';
 
 /// Bottom info card: mood selection, note input, photo upload, location input
 class BottomInfoCard extends StatelessWidget {
@@ -26,6 +27,8 @@ class BottomInfoCard extends StatelessWidget {
   final ValueChanged<String> onLocationChanged;
   final TextEditingController locationController;
   final VoidCallback onLocationDialog;
+  final List<String> tags;
+  final VoidCallback onEditTags;
 
   const BottomInfoCard({
     super.key,
@@ -42,6 +45,8 @@ class BottomInfoCard extends StatelessWidget {
     required this.onLocationChanged,
     required this.locationController,
     required this.onLocationDialog,
+    required this.tags,
+    required this.onEditTags,
   });
 
   @override
@@ -189,6 +194,12 @@ class BottomInfoCard extends StatelessWidget {
               ],
             ),
           ),
+
+          // Divider
+          Divider(height: 1, thickness: 1, color: DS.outlineVariant),
+
+          // 2.5 Tags
+          _buildTagSection(context),
 
           // Divider
           Divider(height: 1, thickness: 1, color: DS.outlineVariant),
@@ -373,6 +384,32 @@ class BottomInfoCard extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  /// Compact entry point; the modal owns all unconfirmed editing state.
+  Widget _buildTagSection(BuildContext context) {
+    return Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        onTap: onEditTags,
+        title: Row(children: [
+          const Text('标签', style: DS.labelMd),
+          const SizedBox(width: DS.base),
+          Expanded(
+            child: Text(
+              tags.isEmpty
+                  ? '＋ 添加标签'
+                  : tags.take(2).map((t) => '#${tagKey(t)}').join('  '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: DS.labelSm,
+            ),
+          ),
+          if (tags.length > 2) Text('+${tags.length - 2}', style: DS.labelSm),
+        ]),
+        trailing: const Icon(Icons.chevron_right),
       ),
     );
   }

@@ -125,5 +125,9 @@ void main() {
       final map2 = restored.toMap();
       expect(map, map2);
     });
+
+    test('cleared tags remain empty after saving and restoring', () {
+      expect(RecordModel.fromMap(record.copyWith(tags: []).toMap()).tags, isEmpty);
+    });
   });
 }

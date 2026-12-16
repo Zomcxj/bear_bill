@@ -297,7 +297,7 @@ class _BillListPageState extends State<BillListPage> with BillFilterMixin {
                               fillColor: shouldUseLiquidGlass(context)
                                   ? Colors.transparent
                                   : null,
-                              hintText: '搜索分类、备注...',
+                              hintText: '搜索分类、备注、标签、金额',
                               border: InputBorder.none,
                               isDense: true,
                               contentPadding:

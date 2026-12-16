@@ -19,6 +19,8 @@ void showHelpDialog(BuildContext context) {
           children: [
             _buildHelpItem(Icons.edit, '手动记账',
                 '点击首页右下角「记一笔」按钮，选择分类后输入金额即可。支持心情标签、定位、图片附件。'),
+            _buildHelpItem(Icons.label_outline, '自定义标签',
+                '点击记账页「标签」编辑，每笔最多 10 个。可用逗号、顿号、分号或空格批量分隔，也可选择当前账本历史标签。「完成」接收未回车输入，取消不影响原标签，最后保存账单。账单页可搜索「出差」或「#出差」。'),
             _buildHelpItem(Icons.auto_awesome, 'AI 智能记账',
                 '点击首页话筒按钮按住说话，或进入 AI 记账页面输入自然语言，如"午餐花了25"、"打车去公司"，AI 自动识别分类和金额。'),
             _buildHelpItem(Icons.chat, 'AI 对话查询',

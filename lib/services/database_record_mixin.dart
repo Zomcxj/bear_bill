@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../models/models.dart';
+import '../utils/tag_utils.dart';
 import 'database_service.dart';
 
 /// Database service - bill record related methods
@@ -34,6 +35,27 @@ mixin DatabaseRecordMixin on DatabaseServiceCore {
     );
     if (maps.isEmpty) return null;
     return RecordModel.fromMap(maps.first);
+  }
+
+  /// Distinct tags in one book, ordered by most recent record date first.
+  ///
+  /// Stored as a comma-joined string per row, so the split is done in Dart.
+  /// Used by the add-record tag editor to suggest previously used tags.
+  Future<List<String>> getAllTags({required String bookId}) async {
+    if (bookId.isEmpty) return [];
+    final db = await database;
+    return fetchRecentTags(
+      maxResults: 8 + kMaxTagsPerRecord,
+      fetchPage: (offset, limit) => db.query(
+        'records',
+        columns: ['tags'],
+        where: "bookId = ? AND tags IS NOT NULL AND TRIM(tags) != ''",
+        whereArgs: [bookId],
+        orderBy: 'dateTs DESC, id DESC',
+        limit: limit,
+        offset: offset,
+      ),
+    );
   }
 
   Future<List<RecordModel>> getMonthRecords(String month,

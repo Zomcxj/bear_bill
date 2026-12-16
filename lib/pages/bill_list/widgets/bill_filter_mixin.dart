@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_design_system.dart';
+import '../../../utils/tag_utils.dart';
 import '../../../theme/glass_materials.dart';
 import '../../../widgets/glass_dialog_shell.dart';
 import '../bill_list_page.dart';
@@ -22,7 +23,11 @@ mixin BillFilterMixin on State<BillListPage> {
       final matchNote =
           (record.remark ?? '').toLowerCase().contains(keywordLower);
       final matchAmount = record.amount.toString().contains(keyword);
-      if (!matchCategory && !matchNote && !matchAmount) return false;
+      final matchTag = (record.tags as List<String>)
+          .any((tag) => tagMatchesSearch(tag, keyword));
+      if (!matchCategory && !matchNote && !matchAmount && !matchTag) {
+        return false;
+      }
     }
     if (filterType != 'all' && record.type != filterType) return false;
     if (filterCategories.isNotEmpty &&
